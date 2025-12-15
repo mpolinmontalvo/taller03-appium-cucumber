@@ -1,0 +1,49 @@
+plugins {
+    id 'java'
+}
+
+group = 'org.example'
+version = '1.0-SNAPSHOT'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.10.0')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    // appium
+    implementation 'io.appium:java-client:10.0.0'
+    implementation 'org.seleniumhq.selenium:selenium-java:4.38.0'
+
+    // cucumber
+    implementation 'io.cucumber:cucumber-java:7.32.0'
+    testImplementation 'io.cucumber:cucumber-junit-platform-engine:7.32.0'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+configurations {
+    cucumberRuntime {
+        extendsFrom testImplementation
+    }
+}
+// gradle cucumber -PtestSuite=@Regression
+task cucumber() {
+    dependsOn assemble, testClasses
+    doLast {
+        javaexec {
+            main = "io.cucumber.core.cli.Main"
+            classpath = configurations.cucumberRuntime + sourceSets.main.output + sourceSets.test.output
+            args = [
+                    '--plugin', 'pretty',
+                    '--plugin', 'html:target/cucumber-report.html',
+                    '--glue', 'runner', // paquete donde estan los step definitions
+                    'src/test/resources', // donde estan los feature files
+                    // '--threads','3', //ejecucion paralela
+                    '--tags' ] + [testSuite]
+        }
+    }
+}
